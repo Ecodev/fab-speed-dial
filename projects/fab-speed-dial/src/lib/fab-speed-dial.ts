@@ -36,22 +36,23 @@ function getHostElement(miniFab: MiniFab): HTMLElement {
     }`,
 })
 export class EcoFabSpeedDialActionsComponent {
-    private readonly renderer = inject(Renderer2);
+    readonly #renderer = inject(Renderer2);
 
-    private readonly parent = inject(EcoFabSpeedDialComponent);
+    readonly #parent = inject(EcoFabSpeedDialComponent);
 
     private readonly buttons = contentChildren(MatMiniFabButton);
     private readonly anchors = contentChildren(MatMiniFabAnchor);
-    private readonly miniFabs = computed(() => [...this.buttons(), ...this.anchors()]);
+    readonly #miniFabs = computed(() => [...this.buttons(), ...this.anchors()]);
 
-    private readonly initMiniFabStates = effect(() => {
-        this.miniFabs().forEach((matMini, i) => {
+    // eslint-disable-next-line no-unused-private-class-members
+    readonly #initMiniFabStates = effect(() => {
+        this.#miniFabs().forEach((matMini, i) => {
             const hostElement = getHostElement(matMini);
-            this.renderer.addClass(hostElement, 'eco-fab-action-item');
-            this.changeElementStyle(hostElement, 'z-index', (Z_INDEX_ITEM - i).toString());
+            this.#renderer.addClass(hostElement, 'eco-fab-action-item');
+            this.#changeElementStyle(hostElement, 'z-index', (Z_INDEX_ITEM - i).toString());
         });
 
-        this.parent.setActionsVisibility();
+        this.#parent.setActionsVisibility();
     });
 
     /**
@@ -62,39 +63,39 @@ export class EcoFabSpeedDialActionsComponent {
     /**
      * The timeout ID for the callback to show the mini-fabs
      */
-    private showMiniFabAnimation: ReturnType<typeof setTimeout> | undefined;
+    #showMiniFabAnimation: ReturnType<typeof setTimeout> | undefined;
 
     /**
      * When we will remove mini-fab from DOM, after the animation is complete
      */
-    private hideMiniFab: Subscription | null = null;
+    #hideMiniFab: Subscription | null = null;
 
     public show(): void {
-        this.resetAnimationState();
+        this.#resetAnimationState();
         this.miniFabVisible.set(true);
 
-        this.showMiniFabAnimation = setTimeout(() => {
-            this.miniFabs().forEach((miniFab, i) => {
+        this.#showMiniFabAnimation = setTimeout(() => {
+            this.#miniFabs().forEach((miniFab, i) => {
                 const hostElement = getHostElement(miniFab);
 
-                this.changeElementStyle(hostElement, 'transition-delay', this.transitionDelay(i));
-                this.changeElementStyle(hostElement, 'transform', 'scale(1)');
+                this.#changeElementStyle(hostElement, 'transition-delay', this.#transitionDelay(i));
+                this.#changeElementStyle(hostElement, 'transform', 'scale(1)');
             });
         }, 50); // Be sure that @if can show elements before trying to animate them
     }
 
-    private resetAnimationState(): void {
-        clearTimeout(this.showMiniFabAnimation);
-        if (this.hideMiniFab) {
-            this.hideMiniFab.unsubscribe();
-            this.hideMiniFab = null;
+    #resetAnimationState(): void {
+        clearTimeout(this.#showMiniFabAnimation);
+        if (this.#hideMiniFab) {
+            this.#hideMiniFab.unsubscribe();
+            this.#hideMiniFab = null;
         }
     }
 
     public hide(): void {
-        this.resetAnimationState();
+        this.#resetAnimationState();
 
-        const miniFabs = this.miniFabs();
+        const miniFabs = this.#miniFabs();
         if (!miniFabs.length) {
             this.miniFabVisible.set(false);
             return;
@@ -103,28 +104,28 @@ export class EcoFabSpeedDialActionsComponent {
         const obs = [...miniFabs].reverse().map((miniFab, i) => {
             const hostElement = getHostElement(miniFab);
 
-            this.changeElementStyle(hostElement, 'transition-delay', this.transitionDelay(i));
-            this.changeElementStyle(hostElement, 'transform', 'scale(0)');
+            this.#changeElementStyle(hostElement, 'transition-delay', this.#transitionDelay(i));
+            this.#changeElementStyle(hostElement, 'transform', 'scale(0)');
 
             return fromEvent(hostElement, 'transitionend').pipe(take(1));
         });
 
         // Wait for all animations to finish, then destroy their elements
-        this.hideMiniFab = forkJoin(obs).subscribe(() => this.miniFabVisible.set(false));
+        this.#hideMiniFab = forkJoin(obs).subscribe(() => this.miniFabVisible.set(false));
     }
 
-    private transitionDelay(i: number): string {
+    #transitionDelay(i: number): string {
         const total = 100; // Maximum of 100 ms seconds for all cumulated delays
 
-        const length = this.miniFabs().length;
+        const length = this.#miniFabs().length;
         const transitionDelayOne = length ? total / length : 0;
         const transitionDelay = transitionDelayOne * i;
 
         return transitionDelay.toString() + 'ms';
     }
 
-    private changeElementStyle(elem: HTMLElement, style: string, value: string): void {
-        this.renderer.setStyle(elem, style, value);
+    #changeElementStyle(elem: HTMLElement, style: string, value: string): void {
+        this.#renderer.setStyle(elem, style, value);
     }
 }
 
@@ -146,11 +147,11 @@ export class EcoFabSpeedDialActionsComponent {
     },
 })
 export class EcoFabSpeedDialComponent implements OnDestroy {
-    private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
-    private readonly renderer = inject(Renderer2);
-    private readonly document = inject(DOCUMENT);
+    readonly #elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+    readonly #renderer = inject(Renderer2);
+    readonly #document = inject(DOCUMENT);
 
-    private documentClickUnlistener: (() => void) | null = null;
+    #documentClickUnlistener: (() => void) | null = null;
 
     /**
      * Whether this speed dial is opened
@@ -158,7 +159,8 @@ export class EcoFabSpeedDialComponent implements OnDestroy {
     // eslint-disable-next-line @angular-eslint/no-input-rename
     public readonly openInput = input(false, {alias: 'open'});
     public readonly open = linkedSignal(this.openInput);
-    private readonly processOpen = effect(() => {
+    // eslint-disable-next-line no-unused-private-class-members
+    readonly #processOpen = effect(() => {
         this.openChange.emit(this.open());
         this.setActionsVisibility();
     });
@@ -167,11 +169,12 @@ export class EcoFabSpeedDialComponent implements OnDestroy {
      * The direction of the speed dial. Can be 'up', 'down', 'left' or 'right'
      */
     public readonly direction = input<Direction>('up');
-    private previousDirection: Direction = this.direction();
-    private readonly processDirection = effect(() => {
-        this.setElementClass(this.previousDirection, false);
-        this.setElementClass(this.direction(), true);
-        this.previousDirection = this.direction();
+    #previousDirection: Direction = this.direction();
+    // eslint-disable-next-line no-unused-private-class-members
+    readonly #processDirection = effect(() => {
+        this.#setElementClass(this.#previousDirection, false);
+        this.#setElementClass(this.direction(), true);
+        this.#previousDirection = this.direction();
 
         this.setActionsVisibility();
     });
@@ -181,7 +184,7 @@ export class EcoFabSpeedDialComponent implements OnDestroy {
     private readonly childActions = contentChild.required(EcoFabSpeedDialActionsComponent);
 
     public ngOnDestroy(): void {
-        this.unsetDocumentClickListener();
+        this.#unsetDocumentClickListener();
     }
 
     /**
@@ -203,38 +206,38 @@ export class EcoFabSpeedDialComponent implements OnDestroy {
         } else {
             this.childActions().hide();
         }
-        this.processOutsideClickState();
+        this.#processOutsideClickState();
     }
 
-    private setElementClass(elemClass: string, isAdd: boolean): void {
+    #setElementClass(elemClass: string, isAdd: boolean): void {
         const finalClass = `eco-${elemClass}`;
         if (isAdd) {
-            this.renderer.addClass(this.elementRef.nativeElement, finalClass);
+            this.#renderer.addClass(this.#elementRef.nativeElement, finalClass);
         } else {
-            this.renderer.removeClass(this.elementRef.nativeElement, finalClass);
+            this.#renderer.removeClass(this.#elementRef.nativeElement, finalClass);
         }
     }
 
-    private processOutsideClickState(): void {
+    #processOutsideClickState(): void {
         if (this.open()) {
-            this.setDocumentClickListener();
+            this.#setDocumentClickListener();
         } else {
-            this.unsetDocumentClickListener();
+            this.#unsetDocumentClickListener();
         }
     }
 
-    private setDocumentClickListener(): void {
-        if (!this.documentClickUnlistener) {
-            this.documentClickUnlistener = this.renderer.listen(this.document, 'click', () => {
+    #setDocumentClickListener(): void {
+        if (!this.#documentClickUnlistener) {
+            this.#documentClickUnlistener = this.#renderer.listen(this.#document, 'click', () => {
                 this.open.set(false);
             });
         }
     }
 
-    private unsetDocumentClickListener(): void {
-        if (this.documentClickUnlistener) {
-            this.documentClickUnlistener();
-            this.documentClickUnlistener = null;
+    #unsetDocumentClickListener(): void {
+        if (this.#documentClickUnlistener) {
+            this.#documentClickUnlistener();
+            this.#documentClickUnlistener = null;
         }
     }
 }
@@ -248,7 +251,7 @@ export class EcoFabSpeedDialComponent implements OnDestroy {
     },
 })
 export class EcoFabSpeedDialTriggerComponent {
-    private readonly parent = inject(EcoFabSpeedDialComponent);
+    readonly #parent = inject(EcoFabSpeedDialComponent);
 
     /**
      * Whether this trigger should spin (360dg) while opening the speed dial
@@ -256,7 +259,7 @@ export class EcoFabSpeedDialTriggerComponent {
     public readonly spin = input(false);
 
     protected onClick(event: Event): void {
-        this.parent.toggle();
+        this.#parent.toggle();
         event.stopPropagation();
     }
 }
