@@ -103,20 +103,21 @@
         "fab-speed-dial": {
             "projectType": "library",
             "root": "projects/fab-speed-dial",
-            "sourceRoot": "projects/fab-speed-dial/src",
+            "sourceRoot": "projects/fab-speed-dial",
             "prefix": "lib",
             "architect": {
                 "build": {
-                    "builder": "@angular/build:ng-packagr",
+                    "builder": "@angular/build:library",
                     "options": {
-                        "project": "projects/fab-speed-dial/ng-package.json"
+                        "tsConfig": "projects/fab-speed-dial/tsconfig.lib.json",
+                        "outputPath": "dist/fab-speed-dial"
                     },
                     "configurations": {
                         "production": {
                             "tsConfig": "projects/fab-speed-dial/tsconfig.lib.prod.json"
                         },
                         "development": {
-                            "tsConfig": "projects/fab-speed-dial/tsconfig.lib.json"
+                            "compilationMode": "full"
                         }
                     },
                     "defaultConfiguration": "production"
